@@ -17,6 +17,13 @@ export function ComplaintsColumn({ state, setState }: ColumnProps) {
   const apply = (fn: (prev: typeof state) => typeof state) => setState(fn);
   const c = state.complaints;
   const e = c.elimination;
+  const clearEvacuations = (prev: typeof state) => ({
+    ...prev,
+    complaints: {
+      ...prev.complaints,
+      elimination: { ...prev.complaints.elimination, evacuacoes: null, days: null, daysOrMore: false },
+    },
+  });
 
   return (
     <section className="card" aria-label="Queixas e informações complementares">
@@ -86,11 +93,11 @@ export function ComplaintsColumn({ state, setState }: ColumnProps) {
         />
       </Row>
       <OptionGroup label="Evacuações">
-        <OptionButton label="Preservadas" active={e.evacuacoes === 'preservadas'} onClick={() => apply((prev) => selectEvacuations(prev, 'preservadas'))} />
-        <OptionButton label="Diarreia" active={e.evacuacoes === 'diarreia'} onClick={() => apply((prev) => selectEvacuations(prev, 'diarreia'))} />
-        <OptionButton label="Constipação" active={e.evacuacoes === 'constipacao'} onClick={() => apply((prev) => selectEvacuations(prev, 'constipacao'))} />
+        <OptionButton label="Preservadas" active={e.evacuacoes === 'preservadas'} onClick={() => apply((prev) => selectEvacuations(prev, 'preservadas'))} onClear={() => apply(clearEvacuations)} />
+        <OptionButton label="Diarreia" active={e.evacuacoes === 'diarreia'} onClick={() => apply((prev) => selectEvacuations(prev, 'diarreia'))} onClear={() => apply(clearEvacuations)} />
+        <OptionButton label="Constipação" active={e.evacuacoes === 'constipacao'} onClick={() => apply((prev) => selectEvacuations(prev, 'constipacao'))} onClear={() => apply(clearEvacuations)} />
         <MultiParamMenu
-          label="Ausentes" active={e.evacuacoes === 'ausentes'}
+          label="Ausentes" question="Quantos dias sem evacuar?" active={e.evacuacoes === 'ausentes'} showConfirm={false} showClear={false}
           summary={e.evacuacoes === 'ausentes' ? (e.daysOrMore ? '7+ dias' : `${e.days ?? '?'} dia(s)`) : undefined}
           groups={[{
             title: 'Dias sem evacuar',
@@ -101,7 +108,7 @@ export function ComplaintsColumn({ state, setState }: ColumnProps) {
           onConfirm={([days]) => apply((prev) => selectEvacuations(
             prev, 'ausentes', days[0] === '7+' ? 7 : Number(days[0]), days[0] === '7+',
           ))}
-          onClear={() => apply((prev) => selectEvacuations(prev, 'preservadas'))}
+          onClear={() => apply(clearEvacuations)}
         />
       </OptionGroup>
       <Row label="Obs.">

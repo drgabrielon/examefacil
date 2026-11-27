@@ -1,6 +1,6 @@
 import { OptionButton, OptionGroup, ParamMenu, MultiParamMenu, Row } from './fields';
 import { ADVENT_LOCATIONS, MV_LOCATIONS, Single, toggle, type ColumnProps } from './shared';
-import { clearAdventitious, selectAdventitious, selectNoAdventitious } from '../clinical/selection';
+import { applyNormalAcv, applyNormalAr, clearAcv, clearAr, clearAdventitious, selectAdventitious, selectNoAdventitious } from '../clinical/selection';
 import type { AdventLocation, AdventIntensity, MvLocation } from '../clinical/serialize';
 
 const INTENSITY_OPTIONS = [
@@ -21,10 +21,12 @@ const shortLocation = (value?: AdventLocation | MvLocation | null) => SHORT_LOCA
 export function CardioRespColumn({ state, setState }: ColumnProps) {
   const apply = (fn: (prev: typeof state) => typeof state) => setState(fn);
   const { acv, ar } = state;
+  const acvIsNormal = acv.rhythm === 'regular' && acv.sounds === 'normofoneticas' && acv.beats === 2 && acv.murmurs === 'sem';
+  const arIsNormal = ar.mv.value === 'presente' && ar.mv.location === null && ar.none && !ar.roncos && !ar.sibilos && !ar.estertores;
 
   return (
     <section className="card" aria-label="ACV e ausculta pulmonar">
-      <h2>ACV</h2>
+      <div className="section-heading"><h2>Aparelho cardiovascular</h2><OptionButton className="section-default" label="Padrão — sem alterações" active={acvIsNormal} tone="normal" onClick={() => apply(applyNormalAcv)} onClear={() => apply(clearAcv)} /></div>
       <OptionGroup label="Ritmo cardíaco">
         <Single
           value={acv.rhythm}
@@ -58,11 +60,12 @@ export function CardioRespColumn({ state, setState }: ColumnProps) {
         />
       </OptionGroup>
 
-      <h2>AR</h2>
+      <div className="section-heading"><h2>Aparelho respiratório</h2><OptionButton className="section-default" label="Padrão — sem alterações" active={arIsNormal} tone="normal" onClick={() => apply(applyNormalAr)} onClear={() => apply(clearAr)} /></div>
       <OptionGroup label="Murmúrio vesicular">
         <OptionButton
           label="Presente" active={ar.mv.value === 'presente'} tone="normal"
           onClick={() => apply((prev) => ({ ...prev, ar: { ...prev.ar, mv: { value: 'presente', location: null } } }))}
+          onClear={() => apply((prev) => ({ ...prev, ar: { ...prev.ar, mv: { value: null, location: null } } }))}
         />
         {(['diminuido', 'abolido'] as const).map((value) => (
           <ParamMenu

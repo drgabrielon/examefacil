@@ -37,7 +37,7 @@ describe('interação da aplicação', () => {
     const text = editorText();
     expect(text).toContain('ACORDADA,');
     expect(text).toContain('NEGA QUEIXAS NO MOMENTO.');
-    expect(text).toContain('ABD: PLANO, FLÁCIDO, PERISTÁLTICO');
+    expect(text).toContain('ABDOME: PLANO, FLÁCIDO, PERISTÁLTICO');
   });
 
   test('T07 — menu abre no clique, confirma parâmetro e fecha', () => {

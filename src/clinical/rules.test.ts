@@ -21,17 +21,17 @@ describe('estado inicial e perfil', () => {
       acv: { sounds: 'normofoneticas' },
     });
     expect(result).toContain('PACIENTE IDOSA, ACORDADA, LÚCIDA E ORIENTADA, CORADA.');
-    expect(result).toContain('ABD: PLANO.');
+    expect(result).toContain('ABDOME: PLANO.');
     expect(result).toContain('BULHAS NORMOFONÉTICAS.');
   });
 
   test('T04 — ALGO ORIENTADO / ALGO DESORIENTADO literais', () => {
-    expect(text({ general: { consciousness: 'algoOrientado' } })).toBe('PACIENTE, ALGO ORIENTADO.');
-    expect(text({ profile: { sex: 'mulher' }, general: { consciousness: 'algoDesorientado' } })).toBe('PACIENTE, ALGO DESORIENTADA.');
+    expect(text({ general: { consciousness: 'algoOrientado' } })).toBe('PACIENTE ALGO ORIENTADO.');
+    expect(text({ profile: { sex: 'mulher' }, general: { consciousness: 'algoDesorientado' } })).toBe('PACIENTE ALGO DESORIENTADA.');
   });
 
   test('fallback masculino com sexo vazio', () => {
-    expect(text({ general: { wakefulness: 'acordado' } })).toBe('PACIENTE, ACORDADO.');
+    expect(text({ general: { wakefulness: 'acordado' } })).toBe('PACIENTE ACORDADO.');
   });
 
   test('idoso isolado não gera achado clínico isolado além do prefixo', () => {
@@ -42,30 +42,30 @@ describe('estado inicial e perfil', () => {
 describe('padrão e suporte respiratório', () => {
   test('T05 — eupneico em ar ambiente com frase automática', () => {
     expect(text({ general: { breathing: { eupneico: true }, support: { device: 'arAmbiente' } } }))
-      .toBe('PACIENTE, EUPNEICO EM AR AMBIENTE, SEM SINAIS DE ESFORÇO RESPIRATÓRIO.');
+      .toBe('PACIENTE EUPNEICO EM AR AMBIENTE, SEM SINAIS DE ESFORÇO RESPIRATÓRIO.');
   });
 
   test('T06 — taquipneico e dispneico coexistem em ordem fixa', () => {
     expect(text({ general: { breathing: { taquipneico: true, dispneico: true } } }))
-      .toBe('PACIENTE, TAQUIPNEICO E DISPNEICO.');
+      .toBe('PACIENTE TAQUIPNEICO E DISPNEICO.');
   });
 
   test('sem suporte não presume ar ambiente; suporte isolado não presume eupneia', () => {
-    expect(text({ general: { breathing: { taquipneico: true } } })).toBe('PACIENTE, TAQUIPNEICO.');
-    expect(text({ general: { support: { device: 'arAmbiente' } } })).toBe('PACIENTE, EM AR AMBIENTE.');
+    expect(text({ general: { breathing: { taquipneico: true } } })).toBe('PACIENTE TAQUIPNEICO.');
+    expect(text({ general: { support: { device: 'arAmbiente' } } })).toBe('PACIENTE EM AR AMBIENTE.');
   });
 
   test('T07 — dispositivos com fluxo e TQT', () => {
     expect(text({ general: { support: { device: 'cateterNasal', flow: 2 } } }))
-      .toBe('PACIENTE, EM OXIGENOTERAPIA POR CATETER NASAL A 2 L/MIN.');
+      .toBe('PACIENTE EM OXIGENOTERAPIA POR CATETER NASAL A 2 L/MIN.');
     expect(text({ general: { support: { device: 'macronebulizacao', flow: 8 } } }))
-      .toBe('PACIENTE, EM OXIGENOTERAPIA POR MACRONEBULIZAÇÃO A 8 L/MIN.');
+      .toBe('PACIENTE EM OXIGENOTERAPIA POR MACRONEBULIZAÇÃO A 8 L/MIN.');
     expect(text({ general: { support: { device: 'mascaraReservatorio', flow: 12 } } }))
-      .toBe('PACIENTE, EM OXIGENOTERAPIA POR MÁSCARA COM RESERVATÓRIO A 12 L/MIN.');
+      .toBe('PACIENTE EM OXIGENOTERAPIA POR MÁSCARA COM RESERVATÓRIO A 12 L/MIN.');
     expect(text({ general: { support: { device: 'tqt', tqtRoomAir: true } } }))
-      .toBe('PACIENTE, TRAQUEOSTOMIZADO, EM AR AMBIENTE.');
+      .toBe('PACIENTE TRAQUEOSTOMIZADO, EM AR AMBIENTE.');
     expect(text({ profile: { sex: 'mulher' }, general: { support: { device: 'tqt', flow: 3 } } }))
-      .toBe('PACIENTE, TRAQUEOSTOMIZADA, EM OXIGENOTERAPIA POR TRAQUEOSTOMIA A 3 L/MIN.');
+      .toBe('PACIENTE TRAQUEOSTOMIZADA, EM OXIGENOTERAPIA POR TRAQUEOSTOMIA A 3 L/MIN.');
   });
 
   test('fluxo indefinido não gera texto de oxigenoterapia', () => {
@@ -81,41 +81,41 @@ describe('estado geral — achados e ordem', () => {
         cyanosis: 'cianotico', jaundice: { value: 'icterico', grade: 3 },
       },
     });
-    expect(result).toBe('PACIENTE, HIPOCORADO 2/4+, DESIDRATADO 1/4+, CIANÓTICO, ICTÉRICO 3/4+.');
+    expect(result).toBe('PACIENTE HIPOCORADO 2/4+, DESIDRATADO 1/4+, CIANÓTICO, ICTÉRICO 3/4+.');
   });
 
   test('T09 — hemodinâmica e PA apenas no estado geral', () => {
     expect(text({ general: { hemodynamics: 'instavel', bloodPressure: 'hipotenso' }, acv: { rhythm: 'regular' } }))
-      .toBe('PACIENTE, INSTÁVEL HEMODINAMICAMENTE, HIPOTENSO.\n\nACV: RITMO CARDÍACO REGULAR.');
+      .toBe('PACIENTE INSTÁVEL HEMODINAMICAMENTE, HIPOTENSO.\n\nAPARELHO CARDIOVASCULAR: RITMO CARDÍACO REGULAR.');
   });
 
   test('TENDENDO À HIPOTENSÃO permanece invariável no feminino', () => {
     expect(text({ profile: { sex: 'mulher' }, general: { bloodPressure: 'tendendoHipotensao' } }))
-      .toBe('PACIENTE, TENDENDO À HIPOTENSÃO.');
+      .toBe('PACIENTE TENDENDO À HIPOTENSÃO.');
   });
 });
 
 describe('ACV', () => {
   test('T10 — ACV normal', () => {
     expect(text({ acv: { rhythm: 'regular', sounds: 'normofoneticas', beats: 2, murmurs: 'sem' } }))
-      .toBe('ACV: RITMO CARDÍACO REGULAR, BULHAS NORMOFONÉTICAS EM 2 TEMPOS, SEM SOPROS.');
+      .toBe('APARELHO CARDIOVASCULAR: RITMO CARDÍACO REGULAR, BULHAS NORMOFONÉTICAS EM 2 TEMPOS, SEM SOPROS.');
   });
 
   test('somente tempos gera fragmento conhecido', () => {
-    expect(text({ acv: { beats: 2 } })).toBe('ACV: BULHAS EM 2 TEMPOS.');
+    expect(text({ acv: { beats: 2 } })).toBe('APARELHO CARDIOVASCULAR: BULHAS EM 2 TEMPOS.');
   });
 });
 
 describe('AR', () => {
   test('T11 — MV presente sem localização', () => {
-    expect(text({ ar: { mv: { value: 'presente' } } })).toBe('AR: MURMÚRIO VESICULAR UNIVERSALMENTE AUDÍVEL.');
+    expect(text({ ar: { mv: { value: 'presente' } } })).toBe('APARELHO RESPIRATÓRIO: MURMÚRIO VESICULAR UNIVERSALMENTE AUDÍVEL.');
   });
 
   test('T12 — MV diminuído/abolido com localização, inclusive EM BASES', () => {
     expect(text({ ar: { mv: { value: 'diminuido', location: 'bases' } } }))
-      .toBe('AR: MURMÚRIO VESICULAR DIMINUÍDO EM BASES.');
+      .toBe('APARELHO RESPIRATÓRIO: MURMÚRIO VESICULAR DIMINUÍDO EM BASES.');
     expect(text({ ar: { mv: { value: 'abolido', location: 'esquerda' } } }))
-      .toBe('AR: MURMÚRIO VESICULAR ABOLIDO À ESQUERDA.');
+      .toBe('APARELHO RESPIRATÓRIO: MURMÚRIO VESICULAR ABOLIDO À ESQUERDA.');
   });
 
   test('T13 — ruídos adventícios independentes e ausência exclusiva', () => {
@@ -125,16 +125,16 @@ describe('AR', () => {
         sibilos: { intensity: 'discretos', location: 'direita' },
         estertores: { intensity: 'intensos', location: 'esquerda' },
       },
-    })).toBe('AR: RONCOS MODERADOS BILATERALMENTE, SIBILOS DISCRETOS À DIREITA, ESTERTORES INTENSOS À ESQUERDA.');
+    })).toBe('APARELHO RESPIRATÓRIO: RONCOS MODERADOS BILATERALMENTE, SIBILOS DISCRETOS À DIREITA, ESTERTORES INTENSOS À ESQUERDA.');
     expect(text({ ar: { none: true, roncos: { intensity: 'moderados', location: 'bilateralmente' } } }))
-      .toBe('AR: SEM RUÍDOS ADVENTÍCIOS.');
+      .toBe('APARELHO RESPIRATÓRIO: SEM RUÍDOS ADVENTÍCIOS.');
   });
 });
 
 describe('ABD', () => {
   test('T14 — palpação conjunta indolor', () => {
     expect(text({ abd: { palpation: { superficial: { type: 'indolor' }, profunda: { type: 'indolor' } } } }))
-      .toBe('ABD: INDOLOR À PALPAÇÃO SUPERFICIAL E PROFUNDA.');
+      .toBe('ABDOME: INDOLOR À PALPAÇÃO SUPERFICIAL E PROFUNDA.');
   });
 
   test('T15 — palpação separada com achados distintos', () => {
@@ -146,7 +146,7 @@ describe('ABD', () => {
           profunda: { type: 'doloroso', intensity: 'moderada', regions: ['epigastrio', 'mesogastrio'] },
         },
       },
-    })).toBe('ABD: INDOLOR À PALPAÇÃO SUPERFICIAL, DOLOROSO À PALPAÇÃO PROFUNDA, COM DOR MODERADA EM EPIGÁSTRIO E MESOGÁSTRIO.');
+    })).toBe('ABDOME: INDOLOR À PALPAÇÃO SUPERFICIAL, DOLOROSO À PALPAÇÃO PROFUNDA, COM DOR MODERADA EM EPIGÁSTRIO E MESOGÁSTRIO.');
   });
 
   test('T16 — regiões em ordens de clique distintas fundem o mesmo achado', () => {
@@ -159,12 +159,12 @@ describe('ABD', () => {
         },
       },
     });
-    expect(a).toBe('ABD: DOLOROSO À PALPAÇÃO SUPERFICIAL E PROFUNDA, COM DOR MODERADA EM EPIGÁSTRIO E MESOGÁSTRIO.');
+    expect(a).toBe('ABDOME: DOLOROSO À PALPAÇÃO SUPERFICIAL E PROFUNDA, COM DOR MODERADA EM EPIGÁSTRIO E MESOGÁSTRIO.');
   });
 
   test('T17 — massas e visceromegalias com marcador', () => {
     expect(text({ abd: { masses: { hepatomegalia: true, esplenomegalia: true, describe: true } } }))
-      .toBe('ABD: COM HEPATOMEGALIA E ESPLENOMEGALIA, [DESCREVA MASSAS OU VISCEROMEGALIAS AQUI].');
+      .toBe('ABDOME: COM HEPATOMEGALIA E ESPLENOMEGALIA, [DESCREVA MASSAS OU VISCEROMEGALIAS AQUI].');
   });
 
   test('T18 — normal sem ABDOME, sem À PERCUSSÃO', () => {
@@ -175,16 +175,16 @@ describe('ABD', () => {
         percussion: 'timpatico', masses: { none: true }, peritoneal: 'sem',
       },
     });
-    expect(result).toBe('ABD: PLANO, FLÁCIDO, PERISTÁLTICO, INDOLOR À PALPAÇÃO SUPERFICIAL E PROFUNDA, TIMPÂNICO, SEM MASSAS OU VISCEROMEGALIAS, SEM SINAIS DE IRRITAÇÃO PERITONEAL.');
-    expect(result).not.toContain('ABDOME');
+    expect(result).toBe('ABDOME: PLANO, FLÁCIDO, PERISTÁLTICO, INDOLOR À PALPAÇÃO SUPERFICIAL E PROFUNDA, TIMPÂNICO, SEM MASSAS OU VISCEROMEGALIAS, SEM SINAIS DE IRRITAÇÃO PERITONEAL.');
+    expect(result).toContain('ABDOME');
     expect(result).not.toContain('À PERCUSSÃO');
   });
 });
 
 describe('MMII', () => {
   test('T19 — edema com grau e lateralidade', () => {
-    expect(text({ mmii: { edema: { value: 'com', grade: 2, side: 'bilateral' } } })).toBe('MMII: EDEMA 2/4+ BILATERAL.');
-    expect(text({ mmii: { edema: { value: 'com', grade: 3, side: 'direita' } } })).toBe('MMII: EDEMA 3/4+ À DIREITA.');
+    expect(text({ mmii: { edema: { value: 'com', grade: 2, side: 'bilateral' } } })).toBe('MEMBROS INFERIORES: EDEMA 2/4+ BILATERAL.');
+    expect(text({ mmii: { edema: { value: 'com', grade: 3, side: 'direita' } } })).toBe('MEMBROS INFERIORES: EDEMA 3/4+ À DIREITA.');
   });
 
   test('T20 — perfusão preservada e extremidades quentes omitidas', () => {
@@ -193,7 +193,7 @@ describe('MMII', () => {
 
   test('T21 — alterações emitidas na ordem', () => {
     expect(text({ mmii: { perfusion: 'diminuida', temperature: 'frias', tvp: 'sem', calves: 'empastadas' } }))
-      .toBe('MMII: PERFUSÃO PERIFÉRICA DIMINUÍDA, PANTURRILHAS EMPASTADAS, EXTREMIDADES FRIAS, SEM SINAIS SUGESTIVOS DE TVP.');
+      .toBe('MEMBROS INFERIORES: PERFUSÃO PERIFÉRICA DIMINUÍDA, PANTURRILHAS EMPASTADAS, EXTREMIDADES FRIAS, SEM SINAIS SUGESTIVOS DE TVP.');
   });
 });
 
@@ -256,7 +256,7 @@ describe('queixas, dieta e eliminações', () => {
 
 describe('estrutura final', () => {
   test('T34 — somente um sistema não gera prefixos vazios', () => {
-    expect(text({ ar: { mv: { value: 'presente' } } })).toBe('AR: MURMÚRIO VESICULAR UNIVERSALMENTE AUDÍVEL.');
+    expect(text({ ar: { mv: { value: 'presente' } } })).toBe('APARELHO RESPIRATÓRIO: MURMÚRIO VESICULAR UNIVERSALMENTE AUDÍVEL.');
     expect(text({ complaints: { nega: true } })).toBe('NEGA QUEIXAS NO MOMENTO.');
   });
 

@@ -209,7 +209,7 @@ export function applyNormalPhysicalExam(state: ClinicalState): ClinicalState {
 // ---------------------------------------------------------------------------
 // Serialização
 
-type Separator = ', ' | '. ' | '';
+type Separator = ', ' | '. ' | ' ' | '';
 
 export interface Fragment {
   id: string;
@@ -280,10 +280,10 @@ function buildGeneral(state: ClinicalState): Block {
 
   // O prefixo PACIENTE só existe quando há achado físico do estado geral (ou IDOSO explícito).
   // Se houver apenas queixas/dieta/eliminações, não se inventa cabeçalho de estado geral.
-  const prefix = {
+  const prefix: Fragment = {
     id: 'profile.patient',
     text: `PACIENTE${state.profile.elderly ? ` ${f(state, 'IDOSO', 'IDOSA')}` : ''}`,
-    sep: ', ' as const,
+    sep: state.profile.elderly ? ', ' : ' ',
   };
 
   if (g.generalStatus) {
@@ -453,7 +453,7 @@ function buildAcv(state: ClinicalState): Block {
   if (a.beats) bulhas += `${bulhas ? ' ' : ''}EM ${a.beats} TEMPOS`;
   if (bulhas) b.add('acv.bulhas', bulhas);
   if (a.murmurs) b.add('acv.murmurs', a.murmurs === 'sem' ? 'SEM SOPROS' : 'COM SOPROS');
-  return { id: 'acv', label: 'ACV', fragments: b.fragments };
+  return { id: 'acv', label: 'APARELHO CARDIOVASCULAR', fragments: b.fragments };
 }
 
 function buildAr(state: ClinicalState): Block {
@@ -477,7 +477,7 @@ function buildAr(state: ClinicalState): Block {
       b.add(id, `${name} ${sound.intensity.toLocaleUpperCase('pt-BR')} ${ADVENT_LOCATION[sound.location]}`);
     }
   }
-  return { id: 'ar', label: 'AR', fragments: b.fragments };
+  return { id: 'ar', label: 'APARELHO RESPIRATÓRIO', fragments: b.fragments };
 }
 
 const REGION_LABELS: Record<Region, string> = {
@@ -548,7 +548,7 @@ function buildAbd(state: ClinicalState): Block {
   if (a.peritoneal) {
     b.add('abd.peritoneal', a.peritoneal === 'sem' ? 'SEM SINAIS DE IRRITAÇÃO PERITONEAL' : 'COM SINAIS DE IRRITAÇÃO PERITONEAL');
   }
-  return { id: 'abd', label: 'ABD', fragments: b.fragments };
+  return { id: 'abd', label: 'ABDOME', fragments: b.fragments };
 }
 
 function buildMmii(state: ClinicalState): Block {
@@ -575,7 +575,7 @@ function buildMmii(state: ClinicalState): Block {
   const skinLabels = skin.filter(([key]) => m.skin[key]).map(([, label]) => label);
   if (skinLabels.length) b.add('mmii.skin', `PRESENÇA DE ${joinList(skinLabels)}`);
   if (m.describe) b.sentence('desc.mmii', MARKERS['desc.mmii'], 'desc.mmii');
-  return { id: 'mmii', label: 'MMII', fragments: b.fragments };
+  return { id: 'mmii', label: 'MEMBROS INFERIORES', fragments: b.fragments };
 }
 
 function renderBlock(block: Block): string {

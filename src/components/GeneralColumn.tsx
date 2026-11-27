@@ -88,19 +88,20 @@ export function GeneralColumn({ state, setState }: ColumnProps) {
       </OptionGroup>
 
       <OptionGroup label="Suporte respiratório">
-        <OptionButton label="Ar ambiente" active={g.support.device === 'arAmbiente'} onClick={() => apply((prev) => selectSupport(prev, 'arAmbiente'))} />
+        <OptionButton label="Ar ambiente" active={g.support.device === 'arAmbiente'} onClick={() => apply((prev) => selectSupport(prev, 'arAmbiente'))}
+          onClear={() => apply((prev) => selectSupport(prev, null))} />
         <ParamMenu
-          label="CN" active={g.support.device === 'cateterNasal'} summary={g.support.flow ? `${g.support.flow} L/min` : undefined}
+          label="CN" question="Quantos L/min?" active={g.support.device === 'cateterNasal'} summary={g.support.device === 'cateterNasal' && g.support.flow ? `${g.support.flow} L/min` : undefined}
           options={rangeOptions(1, 6)} onConfirm={([flow]) => apply((prev) => selectSupport(prev, 'cateterNasal', Number(flow)))}
           onClear={() => apply((prev) => selectSupport(prev, null))}
         />
         <ParamMenu
-          label="MacroNBZ" active={g.support.device === 'macronebulizacao'} summary={g.support.flow ? `${g.support.flow} L/min` : undefined}
+          label="MacroNBZ" question="Quantos L/min?" active={g.support.device === 'macronebulizacao'} summary={g.support.device === 'macronebulizacao' && g.support.flow ? `${g.support.flow} L/min` : undefined}
           options={rangeOptions(5, 15)} onConfirm={([flow]) => apply((prev) => selectSupport(prev, 'macronebulizacao', Number(flow)))}
           onClear={() => apply((prev) => selectSupport(prev, null))}
         />
         <ParamMenu
-          label="Reservatório" active={g.support.device === 'mascaraReservatorio'} summary={g.support.flow ? `${g.support.flow} L/min` : undefined}
+          label="Reservatório" question="Quantos L/min?" active={g.support.device === 'mascaraReservatorio'} summary={g.support.device === 'mascaraReservatorio' && g.support.flow ? `${g.support.flow} L/min` : undefined}
           options={rangeOptions(1, 15)} onConfirm={([flow]) => apply((prev) => selectSupport(prev, 'mascaraReservatorio', Number(flow)))}
           onClear={() => apply((prev) => selectSupport(prev, null))}
         />

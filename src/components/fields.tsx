@@ -8,6 +8,7 @@ export interface OptionButtonProps {
   tone?: Tone;
   summary?: string;
   onClick: () => void;
+  onClear?: () => void;
   title?: string;
   disabled?: boolean;
   className?: string;
@@ -15,6 +16,7 @@ export interface OptionButtonProps {
 
 export function OptionButton({
   label, active = false, tone = 'neutral', summary, onClick, title, disabled, className = '',
+  onClear,
 }: OptionButtonProps) {
   return (
     <button
@@ -24,6 +26,10 @@ export function OptionButton({
       aria-label={summary ? `${label}: ${summary}` : label}
       title={title ?? label}
       onClick={onClick}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        if (active || onClear) (onClear ?? onClick)();
+      }}
       disabled={disabled}
     >
       <span>{label}</span>
@@ -47,6 +53,7 @@ const EMPTY_SELECTION: string[] = [];
 
 export interface ParamMenuProps {
   label: string;
+  question?: string;
   active: boolean;
   tone?: Tone;
   summary?: string;
@@ -61,7 +68,7 @@ export interface ParamMenuProps {
 
 /** Botão que abre, no mesmo clique, um menu ancorado para parâmetros. */
 export function ParamMenu({
-  label, active, tone = 'neutral', summary, options, initial = EMPTY_SELECTION, multiple = false,
+  label, question, active, tone = 'neutral', summary, options, initial = EMPTY_SELECTION, multiple = false,
   required = true, onConfirm, onClear, disabled,
 }: ParamMenuProps) {
   const [open, setOpen] = useState(false);
@@ -126,11 +133,12 @@ export function ParamMenu({
         tone={tone}
         summary={summary}
         onClick={() => setOpen((value) => !value)}
+        onClear={onClear ? () => { onClear(); setOpen(false); } : undefined}
         disabled={disabled}
       />
       {open && (
         <span className="popover" style={{ left: pos.left, top: pos.top }} role="dialog" aria-label={`Parâmetros de ${label}`}>
-          <span className="popover-title">{label}</span>
+          <span className="popover-title">{question ?? label}</span>
           <span className="popover-options" role={multiple ? 'group' : 'radiogroup'}>
             {options.map((option, index) => {
               const checked = draft.includes(option.value);
@@ -143,6 +151,10 @@ export function ParamMenu({
                   role={multiple ? 'checkbox' : 'radio'}
                   aria-checked={checked}
                   onClick={() => toggleValue(option.value)}
+                  onContextMenu={(event) => {
+                    event.preventDefault();
+                    if (checked && onClear) { onClear(); setOpen(false); }
+                  }}
                 >
                   {option.label}
                 </button>
@@ -179,9 +191,10 @@ export interface DraftGroup {
 
 /** Menu com dois ou mais parâmetros (ex.: intensidade + localização), confirmado em conjunto. */
 export function MultiParamMenu({
-  label, active, tone = 'neutral', summary, groups, onConfirm, onClear, disabled,
+  label, question, active, tone = 'neutral', summary, groups, onConfirm, onClear, disabled, showConfirm, showClear,
 }: {
   label: string;
+  question?: string;
   active: boolean;
   tone?: Tone;
   summary?: string;
@@ -189,6 +202,8 @@ export function MultiParamMenu({
   onConfirm: (values: string[][]) => void;
   onClear?: () => void;
   disabled?: boolean;
+  showConfirm?: boolean;
+  showClear?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<string[][]>(groups.map((group) => group.value));
@@ -229,13 +244,15 @@ export function MultiParamMenu({
   }, [open]);
 
   const valid = draft.every((values, index) => !groups[index].required || values.length > 0);
+  const confirmVisible = showConfirm !== false;
+  const clearVisible = showClear !== false;
 
   return (
     <span className="param-wrap" ref={wrapper}>
-      <OptionButton label={label} active={active} tone={tone} summary={summary} onClick={() => setOpen((v) => !v)} disabled={disabled} />
+      <OptionButton label={label} active={active} tone={tone} summary={summary} onClick={() => setOpen((v) => !v)} onClear={onClear ? () => { onClear(); setOpen(false); } : undefined} disabled={disabled} />
       {open && (
         <span className="popover" style={{ left: pos.left, top: pos.top }} role="dialog" aria-label={`Parâmetros de ${label}`}>
-          <span className="popover-title">{label}</span>
+          <span className="popover-title">{question ?? label}</span>
           {groups.map((group, gi) => (
             <span className="popover-group" key={group.title}>
               <span className="popover-group-title">{group.title}</span>
@@ -250,11 +267,19 @@ export function MultiParamMenu({
                       className={`opt popover-opt ${checked ? 'is-active tone-normal' : ''}`}
                       role={group.multiple ? 'checkbox' : 'radio'}
                       aria-checked={checked}
-                      onClick={() => setDraft((current) => current.map((values, i) => {
-                        if (i !== gi) return values;
-                        if (!group.multiple) return [option.value];
-                        return values.includes(option.value) ? values.filter((v) => v !== option.value) : [...values, option.value];
-                      }))}
+                      onContextMenu={(event) => {
+                        event.preventDefault();
+                        if (checked && onClear) { onClear(); setOpen(false); }
+                      }}
+                      onClick={() => {
+                        const nextDraft = draft.map((values, i) => {
+                          if (i !== gi) return values;
+                          if (!group.multiple) return [option.value];
+                          return values.includes(option.value) ? values.filter((v) => v !== option.value) : [...values, option.value];
+                        });
+                        setDraft(nextDraft);
+                        if (!confirmVisible && !group.multiple) { onConfirm(nextDraft); setOpen(false); }
+                      }}
                     >
                       {option.label}
                     </button>
@@ -264,9 +289,9 @@ export function MultiParamMenu({
             </span>
           ))}
           <span className="popover-actions">
-            <button type="button" onClick={() => { onConfirm(draft); setOpen(false); }} disabled={!valid}>Confirmar</button>
+            {confirmVisible && <button type="button" onClick={() => { onConfirm(draft); setOpen(false); }} disabled={!valid}>Confirmar</button>}
             <button type="button" onClick={() => setOpen(false)}>Cancelar</button>
-            {onClear && <button type="button" className="danger-link" onClick={() => { onClear(); setOpen(false); }}>Desmarcar</button>}
+            {clearVisible && onClear && <button type="button" className="danger-link" onClick={() => { onClear(); setOpen(false); }}>Desmarcar</button>}
           </span>
         </span>
       )}

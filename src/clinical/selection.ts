@@ -10,6 +10,70 @@ import {
 
 const clone = (state: ClinicalState): ClinicalState => structuredClone(state);
 
+export function applyNormalAcv(state: ClinicalState): ClinicalState {
+  const next = clone(state);
+  next.acv = { rhythm: 'regular', sounds: 'normofoneticas', beats: 2, murmurs: 'sem' };
+  return next;
+}
+
+export function clearAcv(state: ClinicalState): ClinicalState {
+  const next = clone(state);
+  next.acv = createInitialState().acv;
+  return next;
+}
+
+export function applyNormalAr(state: ClinicalState): ClinicalState {
+  const next = clone(state);
+  next.ar = {
+    mv: { value: 'presente', location: null }, none: true,
+    roncos: null, sibilos: null, estertores: null,
+  };
+  return next;
+}
+
+export function clearAr(state: ClinicalState): ClinicalState {
+  const next = clone(state);
+  next.ar = createInitialState().ar;
+  return next;
+}
+
+export function applyNormalAbd(state: ClinicalState): ClinicalState {
+  const next = clone(state);
+  next.abd = {
+    shape: 'plano', consistency: 'flacido', peristalsis: 'peristaltico',
+    palpationMode: 'conjunta',
+    palpation: { superficial: { type: 'indolor' }, profunda: { type: 'indolor' } },
+    percussion: 'timpatico',
+    masses: { none: true, hepatomegalia: false, esplenomegalia: false, describe: false },
+    peritoneal: 'sem',
+  };
+  return next;
+}
+
+export function clearAbd(state: ClinicalState): ClinicalState {
+  const next = clone(state);
+  next.abd = createInitialState().abd;
+  return next;
+}
+
+export function applyNormalMmii(state: ClinicalState): ClinicalState {
+  const next = clone(state);
+  next.mmii = {
+    edema: { value: 'sem', grade: null, side: null },
+    perfusion: 'preservada', pulses: 'palpaveis', calves: 'livres',
+    temperature: 'quentes', tvp: 'sem',
+    skin: { hiperemia: false, lesoes: false, ulceras: false, troficas: false },
+    describe: false,
+  };
+  return next;
+}
+
+export function clearMmii(state: ClinicalState): ClinicalState {
+  const next = clone(state);
+  next.mmii = createInitialState().mmii;
+  return next;
+}
+
 export function toggleSex(state: ClinicalState, value: 'homem' | 'mulher'): ClinicalState {
   const next = clone(state);
   next.profile.sex = next.profile.sex === value ? null : value;
