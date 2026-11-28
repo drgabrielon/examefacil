@@ -11,7 +11,7 @@ Requisitos: Node 20+ e npm.
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm run test       # 65 testes (vitest)
+npm run test       # 68 testes (vitest)
 npm run typecheck  # checagem estrita de tipos
 npm run build      # gera dist/
 npm run preview    # serve dist/ localmente
@@ -45,14 +45,17 @@ Registro das decisões tomadas durante a implementação, conforme solicitação
 8. **Prefixo PACIENTE.** Emitido somente quando existe achado físico do estado geral ou quando Idoso(a) foi selecionado. Com apenas queixas/dieta/eliminações, não é inventado cabeçalho de estado geral.
 9. **Fallback de sexo vazio.** Masculino, conforme decisão provisória documentada; nenhum campo de identificação é solicitado.
 10. **Marcadores.** IDs estáveis: `desc.abd.mass`, `desc.mmii`, `desc.complaints`. Um marcador é considerado pendente enquanto o texto estiver vazio ou contiver `DESCREVA` (inclusive edição parcial). Copiar fica bloqueado enquanto houver pendência, conflito ou parâmetro obrigatório incompleto.
+11. **Cores de estado.** Verde = achado normal, laranja = achado alterado, cinza-azulado = escolha neutra (sexo, vias, modo de palpação), amarelo = trecho DESCREVA. Cada grupo declara quais valores são normais (`normal={[...]}` em `Single`). Texto branco sobre as cores sólidas tem contraste ≥ 6:1 nos dois temas.
+12. **Desmarcar.** Clicar de novo numa opção ativa a desmarca. Opções com menu reabrem o menu, que tem "Desmarcar". O clique direito continua funcionando como atalho.
+13. **Atalhos e avisos.** Ctrl+Enter (⌘+Enter no Mac) copia. O navegador avisa antes de fechar/recarregar com exame em andamento, já que nada é salvo automaticamente.
 
 ## Verificação realizada
 
-- `npm run test`: **65 testes aprovados** em 5 arquivos (golden tests literais das seções 5.1 e 5.2, regras de geração T01–T34, regras de seleção, modelo do editor e interação da interface).
+- `npm run test`: **68 testes aprovados** em 5 arquivos (golden tests literais das seções 5.1 e 5.2, regras de geração T01–T34, regras de seleção, modelo do editor e interação da interface).
 - `npm run typecheck`: sem erros (TypeScript estrito).
 - `npm run build`: build de produção sem erros; saída em `dist/` (~85 kB gzip de JS, ~2 kB gzip de CSS).
 - **Navegador real (Brave, via ferramenta de navegação):** o exemplo normal completo foi reproduzido por cliques na interface com **igualdade literal** ao golden test da seção 5.1; menu de parâmetros abriu no clique e aplicou `HIPOCORADO 2/4+`; marcador pendente bloqueou Copiar e exibiu contador; tema/preferências e lista de modelos foram as únicas chaves gravadas em `localStorage`; nenhum erro de console.
-- **Layout medido:** viewport efetivo de 1365×767 CSS px (equivalente a 1366×768), 1600×900, 1920×1080 e variantes 1366×650/700 e 1600×800. `document.documentElement.scrollWidth/Height` igual a `innerWidth/innerHeight` e nenhum cartão apresentou `scrollHeight > clientHeight`. O editor usa scroll interno quando o texto é longo. Abaixo dessas resoluções, ou com densidade confortável, pode haver rolagem — comportamento de fallback aceito pelo documento, sem esconder opções.
+- **Layout medido (revisão de usabilidade, 2026-11-28):** em 1366×768 nenhuma coluna transborda e a página não rola; o editor ocupa 20% da altura e rola por dentro quando o texto é longo. Cada coluna tem `overflow-y: auto`, então nenhuma opção fica escondida atrás do editor mesmo em telas menores ou na densidade confortável. Abaixo de 1200 px de largura a página rola e o editor fica fixo na parte de baixo (verificado em 1024×768).
 - **Não verificado:** deploy na Vercel (sem acesso/autorização); o deploy precisa ser feito e confirmado pelo usuário.
 
 ## Publicação na Vercel

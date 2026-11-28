@@ -12,20 +12,29 @@ export interface OptionButtonProps {
   title?: string;
   disabled?: boolean;
   className?: string;
+  /** Quando ativo e com onClear, um novo clique desmarca (padrão). Menus usam false: o clique reabre o menu. */
+  clickClears?: boolean;
+  /** Descrição por extenso de siglas (ex.: CN → Cateter nasal). */
+  hint?: string;
 }
 
 export function OptionButton({
   label, active = false, tone = 'neutral', summary, onClick, title, disabled, className = '',
-  onClear,
+  onClear, clickClears = true, hint,
 }: OptionButtonProps) {
+  const clearsOnClick = active && clickClears && onClear !== undefined;
+  const base = hint ? `${label} — ${hint}` : label;
+  const tooltip = title ?? (active
+    ? `${base}${clickClears ? ' (clique novamente para desmarcar)' : ' (clique para alterar)'}`
+    : base);
   return (
     <button
       type="button"
       className={`opt ${active ? `is-active tone-${tone}` : ''} ${className}`.trim()}
       aria-pressed={active}
       aria-label={summary ? `${label}: ${summary}` : label}
-      title={title ?? label}
-      onClick={onClick}
+      title={tooltip}
+      onClick={clearsOnClick ? onClear : onClick}
       onContextMenu={(event) => {
         event.preventDefault();
         if (active || onClear) (onClear ?? onClick)();
@@ -64,12 +73,13 @@ export interface ParamMenuProps {
   onConfirm: (values: string[]) => void;
   onClear?: () => void;
   disabled?: boolean;
+  hint?: string;
 }
 
 /** Botão que abre, no mesmo clique, um menu ancorado para parâmetros. */
 export function ParamMenu({
   label, question, active, tone = 'neutral', summary, options, initial = EMPTY_SELECTION, multiple = false,
-  required = true, onConfirm, onClear, disabled,
+  required = true, onConfirm, onClear, disabled, hint,
 }: ParamMenuProps) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<string[]>(initial);
@@ -134,6 +144,8 @@ export function ParamMenu({
         summary={summary}
         onClick={() => setOpen((value) => !value)}
         onClear={onClear ? () => { onClear(); setOpen(false); } : undefined}
+        clickClears={false}
+        hint={hint}
         disabled={disabled}
       />
       {open && (
@@ -147,7 +159,7 @@ export function ParamMenu({
                   key={option.value}
                   type="button"
                   ref={index === 0 ? firstOption : undefined}
-                  className={`opt popover-opt ${checked ? 'is-active tone-normal' : ''}`}
+                  className={`opt popover-opt ${checked ? 'is-active tone-neutral' : ''}`}
                   role={multiple ? 'checkbox' : 'radio'}
                   aria-checked={checked}
                   onClick={() => toggleValue(option.value)}
@@ -164,7 +176,7 @@ export function ParamMenu({
           <span className="popover-actions">
             {multiple && <button type="button" onClick={confirm} disabled={required && draft.length === 0}>Confirmar</button>}
             <button type="button" onClick={() => setOpen(false)}>Cancelar</button>
-            {onClear && <button type="button" className="danger-link" onClick={() => { onClear(); setOpen(false); }}>Desmarcar</button>}
+            {onClear && active && <button type="button" className="danger-link" onClick={() => { onClear(); setOpen(false); }}>Desmarcar</button>}
           </span>
         </span>
       )}
@@ -191,7 +203,7 @@ export interface DraftGroup {
 
 /** Menu com dois ou mais parâmetros (ex.: intensidade + localização), confirmado em conjunto. */
 export function MultiParamMenu({
-  label, question, active, tone = 'neutral', summary, groups, onConfirm, onClear, disabled, showConfirm, showClear,
+  label, question, active, tone = 'neutral', summary, groups, onConfirm, onClear, disabled, showConfirm, showClear, hint,
 }: {
   label: string;
   question?: string;
@@ -204,6 +216,7 @@ export function MultiParamMenu({
   disabled?: boolean;
   showConfirm?: boolean;
   showClear?: boolean;
+  hint?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<string[][]>(groups.map((group) => group.value));
@@ -249,7 +262,7 @@ export function MultiParamMenu({
 
   return (
     <span className="param-wrap" ref={wrapper}>
-      <OptionButton label={label} active={active} tone={tone} summary={summary} onClick={() => setOpen((v) => !v)} onClear={onClear ? () => { onClear(); setOpen(false); } : undefined} disabled={disabled} />
+      <OptionButton label={label} active={active} tone={tone} summary={summary} onClick={() => setOpen((v) => !v)} onClear={onClear ? () => { onClear(); setOpen(false); } : undefined} clickClears={false} hint={hint} disabled={disabled} />
       {open && (
         <span className="popover" style={{ left: pos.left, top: pos.top }} role="dialog" aria-label={`Parâmetros de ${label}`}>
           <span className="popover-title">{question ?? label}</span>
@@ -264,7 +277,7 @@ export function MultiParamMenu({
                       key={option.value}
                       type="button"
                       ref={gi === 0 && oi === 0 ? firstOption : undefined}
-                      className={`opt popover-opt ${checked ? 'is-active tone-normal' : ''}`}
+                      className={`opt popover-opt ${checked ? 'is-active tone-neutral' : ''}`}
                       role={group.multiple ? 'checkbox' : 'radio'}
                       aria-checked={checked}
                       onContextMenu={(event) => {
@@ -291,7 +304,7 @@ export function MultiParamMenu({
           <span className="popover-actions">
             {confirmVisible && <button type="button" onClick={() => { onConfirm(draft); setOpen(false); }} disabled={!valid}>Confirmar</button>}
             <button type="button" onClick={() => setOpen(false)}>Cancelar</button>
-            {clearVisible && onClear && <button type="button" className="danger-link" onClick={() => { onClear(); setOpen(false); }}>Desmarcar</button>}
+            {clearVisible && onClear && active && <button type="button" className="danger-link" onClick={() => { onClear(); setOpen(false); }}>Desmarcar</button>}
           </span>
         </span>
       )}

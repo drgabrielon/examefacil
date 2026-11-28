@@ -1,5 +1,5 @@
 import { OptionButton, OptionGroup, MultiParamMenu, Row } from './fields';
-import { GRADE_OPTIONS, REGION_TITLES, REGIONS, Single, toggle, type ColumnProps } from './shared';
+import { GRADE_OPTIONS, REGION_TITLES, REGIONS, Single, shortRegions, toggle, type ColumnProps } from './shared';
 import {
   applyNormalAbd, applyNormalMmii, clearAbd, clearMmii, selectEdema, selectMasses, selectNoMasses, setEdemaParams, setPalpation,
   setPalpationMode, toggleDescribeMmii, toggleSkin,
@@ -11,6 +11,9 @@ const PAIN_INTENSITY = [
   { value: 'moderada', label: 'Moderada' },
   { value: 'intensa', label: 'Intensa' },
 ];
+
+const SHORT_PAIN: Record<string, string> = { discreta: 'disc.', moderada: 'mod.', intensa: 'int.' };
+const SHORT_SIDE: Record<string, string> = { bilateral: 'bilat.', direita: 'à dir.', esquerda: 'à esq.' };
 
 const EDEMA_SIDES = [
   { value: 'bilateral', label: 'Bilateral' },
@@ -37,12 +40,13 @@ export function AbdMmiiColumn({ state, setState }: ColumnProps) {
     return (
       <>
         <OptionButton
-          label="Indolor" active={finding?.type === 'indolor'}
+          label="Indolor" tone="normal" active={finding?.type === 'indolor'}
           onClick={() => apply((prev) => setPalpation(prev, which, { type: 'indolor' }))}
+          onClear={() => apply((prev) => setPalpation(prev, which, null))}
         />
         <MultiParamMenu
-          label="Doloroso" active={finding?.type === 'doloroso'}
-          summary={finding?.type === 'doloroso' ? `${finding.intensity.slice(0, 3).toUpperCase()} · ${finding.regions.length}` : undefined}
+          label="Doloroso" tone="altered" active={finding?.type === 'doloroso'}
+          summary={finding?.type === 'doloroso' ? `${SHORT_PAIN[finding.intensity] ?? finding.intensity} · ${shortRegions(finding.regions)}` : undefined}
           groups={[
             { title: 'Intensidade', options: PAIN_INTENSITY, value: finding?.type === 'doloroso' ? [finding.intensity] : [], required: true },
             {
@@ -64,7 +68,7 @@ export function AbdMmiiColumn({ state, setState }: ColumnProps) {
 
   return (
     <section className="card" aria-label="Abdome e membros inferiores">
-      <div className="section-heading"><h2>Abdome</h2><OptionButton className="section-default" label="Padrão — sem alterações" active={abdIsNormal} tone="normal" onClick={() => apply(applyNormalAbd)} onClear={() => apply(clearAbd)} /></div>
+      <div className="section-heading"><h2>Abdome</h2><OptionButton className="section-default" label="Sem alterações" title="Preenche esta seção com achados normais (clique de novo para limpar a seção)" active={abdIsNormal} tone="normal" onClick={() => apply(applyNormalAbd)} onClear={() => apply(clearAbd)} /></div>
       <OptionGroup label="Formato">
         <Single
           value={abd.shape}
@@ -72,6 +76,7 @@ export function AbdMmiiColumn({ state, setState }: ColumnProps) {
             { value: 'plano' as const, label: 'Plano' }, { value: 'globoso' as const, label: 'Globoso' },
             { value: 'escavado' as const, label: 'Escavado' }, { value: 'distendido' as const, label: 'Distendido' },
           ]}
+          normal={['plano']}
           onSelect={(value) => setAbd('shape', toggle(abd.shape, value))}
         />
       </OptionGroup>
@@ -79,6 +84,7 @@ export function AbdMmiiColumn({ state, setState }: ColumnProps) {
         <Single
           value={abd.consistency}
           options={[{ value: 'flacido' as const, label: 'Flácido' }, { value: 'tenso' as const, label: 'Tenso' }]}
+          normal={['flacido']}
           onSelect={(value) => setAbd('consistency', toggle(abd.consistency, value))}
         />
       </Row>
@@ -86,15 +92,14 @@ export function AbdMmiiColumn({ state, setState }: ColumnProps) {
         <Single
           value={abd.peristalsis}
           options={[{ value: 'peristaltico' as const, label: 'Peristáltico' }, { value: 'peristalseDebil' as const, label: 'Débil' }]}
+          normal={['peristaltico']}
           onSelect={(value) => setAbd('peristalsis', toggle(abd.peristalsis, value))}
         />
       </Row>
       <OptionGroup label="Palpação">
         <div className="palpation-mode">
-          <OptionButton label="Conjunta" active={abd.palpationMode === 'conjunta' && Boolean(abd.palpation.superficial || abd.palpation.profunda)} onClick={() => apply((prev) => setPalpationMode(prev, 'conjunta'))}
-          onClear={() => apply((prev) => ({ ...prev, abd: { ...prev.abd, palpation: { superficial: null, profunda: null } } }))} />
-          <OptionButton label="Separada" active={abd.palpationMode === 'separada' && Boolean(abd.palpation.superficial || abd.palpation.profunda)} onClick={() => apply((prev) => setPalpationMode(prev, 'separada'))}
-          onClear={() => apply((prev) => ({ ...prev, abd: { ...prev.abd, palpation: { superficial: null, profunda: null } } }))} />
+          <OptionButton label="Conjunta" title="Superficial e profunda com o mesmo achado" active={abd.palpationMode === 'conjunta'} onClick={() => apply((prev) => setPalpationMode(prev, 'conjunta'))} />
+          <OptionButton label="Separada" title="Registrar superficial e profunda separadamente" active={abd.palpationMode === 'separada'} onClick={() => apply((prev) => setPalpationMode(prev, 'separada'))} />
         </div>
         {abd.palpationMode === 'conjunta' ? palpationButtons('superficial') : (
           <div className="palpation-separate">
@@ -110,15 +115,17 @@ export function AbdMmiiColumn({ state, setState }: ColumnProps) {
             { value: 'timpatico' as const, label: 'Timpânico' }, { value: 'hipertimpatico' as const, label: 'Hipertimpânico' },
             { value: 'maciço' as const, label: 'Maciço' },
           ]}
+          normal={['timpatico']}
           onSelect={(value) => setAbd('percussion', toggle(abd.percussion, value))}
         />
       </Row>
       <OptionGroup label="Massas / visceromegalias">
-        <OptionButton label="Sem massas" active={abd.masses.none} onClick={() => apply(selectNoMasses)} />
+        <OptionButton label="Sem massas" tone="normal" active={abd.masses.none} onClick={() => apply(selectNoMasses)}
+          onClear={() => apply((prev) => ({ ...prev, abd: { ...prev.abd, masses: { none: false, hepatomegalia: false, esplenomegalia: false, describe: false } } }))} />
         <MultiParamMenu
-          label="Com massas" active={!abd.masses.none && Boolean(abd.masses.hepatomegalia || abd.masses.esplenomegalia || abd.masses.describe)}
+          label="Com massas" tone="altered" active={!abd.masses.none && Boolean(abd.masses.hepatomegalia || abd.masses.esplenomegalia || abd.masses.describe)}
           summary={[
-            abd.masses.hepatomegalia ? 'HEP' : '', abd.masses.esplenomegalia ? 'ESP' : '', abd.masses.describe ? 'DESC' : '',
+            abd.masses.hepatomegalia ? 'hepato' : '', abd.masses.esplenomegalia ? 'espleno' : '', abd.masses.describe ? 'descrever' : '',
           ].filter(Boolean).join(' · ') || undefined}
           groups={[{
             title: "Selecione ao menos um",
@@ -146,16 +153,17 @@ export function AbdMmiiColumn({ state, setState }: ColumnProps) {
         <Single
           value={abd.peritoneal}
           options={[{ value: 'sem' as const, label: 'Sem sinais' }, { value: 'com' as const, label: 'Com sinais' }]}
+          normal={['sem']}
           onSelect={(value) => setAbd('peritoneal', toggle(abd.peritoneal, value))}
         />
       </Row>
 
-      <div className="section-heading"><h2>Membros inferiores</h2><OptionButton className="section-default" label="Padrão — sem alterações" active={mmiiIsNormal} tone="normal" onClick={() => apply(applyNormalMmii)} onClear={() => apply(clearMmii)} /></div>
+      <div className="section-heading"><h2>Membros inferiores</h2><OptionButton className="section-default" label="Sem alterações" title="Preenche esta seção com achados normais (clique de novo para limpar a seção)" active={mmiiIsNormal} tone="normal" onClick={() => apply(applyNormalMmii)} onClear={() => apply(clearMmii)} /></div>
       <OptionGroup label="Edema">
-        <OptionButton label="Sem edema" active={mmii.edema.value === 'sem'} onClick={() => apply((prev) => selectEdema(prev, 'sem'))} />
+        <OptionButton label="Sem edema" tone="normal" active={mmii.edema.value === 'sem'} onClick={() => apply((prev) => selectEdema(prev, 'sem'))} />
         <MultiParamMenu
-          label="Com edema" active={mmii.edema.value === 'com'}
-          summary={mmii.edema.value === 'com' ? `${mmii.edema.grade ?? '?'}/4+ · ${mmii.edema.side ?? '?'}` : undefined}
+          label="Com edema" tone="altered" active={mmii.edema.value === 'com'}
+          summary={mmii.edema.value === 'com' ? `${mmii.edema.grade ?? '?'}/4+ · ${mmii.edema.side ? SHORT_SIDE[mmii.edema.side] : '?'}` : undefined}
           groups={[
             { title: 'Graduação', options: GRADE_OPTIONS, value: mmii.edema.grade ? [String(mmii.edema.grade)] : [], required: true },
             { title: 'Localização', options: EDEMA_SIDES, value: mmii.edema.side ? [mmii.edema.side] : [], required: true },
@@ -168,6 +176,7 @@ export function AbdMmiiColumn({ state, setState }: ColumnProps) {
         <Single
           value={mmii.perfusion}
           options={[{ value: 'preservada' as const, label: 'Preservada' }, { value: 'diminuida' as const, label: 'Diminuída' }]}
+          normal={['preservada']}
           onSelect={(value) => setMmii('perfusion', toggle(mmii.perfusion, value))}
         />
       </Row>
@@ -178,6 +187,7 @@ export function AbdMmiiColumn({ state, setState }: ColumnProps) {
             { value: 'palpaveis' as const, label: 'Palpáveis' }, { value: 'diminuidos' as const, label: 'Diminuídos' },
             { value: 'ausentes' as const, label: 'Ausentes' },
           ]}
+          normal={['palpaveis']}
           onSelect={(value) => setMmii('pulses', toggle(mmii.pulses, value))}
         />
       </Row>
@@ -185,6 +195,7 @@ export function AbdMmiiColumn({ state, setState }: ColumnProps) {
         <Single
           value={mmii.calves}
           options={[{ value: 'livres' as const, label: 'Livres' }, { value: 'empastadas' as const, label: 'Empastadas' }]}
+          normal={['livres']}
           onSelect={(value) => setMmii('calves', toggle(mmii.calves, value))}
         />
       </Row>
@@ -192,6 +203,7 @@ export function AbdMmiiColumn({ state, setState }: ColumnProps) {
         <Single
           value={mmii.temperature}
           options={[{ value: 'quentes' as const, label: 'Quentes' }, { value: 'frias' as const, label: 'Frias' }]}
+          normal={['quentes']}
           onSelect={(value) => setMmii('temperature', toggle(mmii.temperature, value))}
         />
       </Row>
@@ -199,6 +211,7 @@ export function AbdMmiiColumn({ state, setState }: ColumnProps) {
         <Single
           value={mmii.tvp}
           options={[{ value: 'sem' as const, label: 'Sem sinais' }, { value: 'com' as const, label: 'Com sinais' }]}
+          normal={['sem']}
           onSelect={(value) => setMmii('tvp', toggle(mmii.tvp, value))}
         />
       </Row>
@@ -206,9 +219,9 @@ export function AbdMmiiColumn({ state, setState }: ColumnProps) {
         {([
           ['hiperemia', 'Hiperemia'], ['lesoes', 'Lesões'], ['ulceras', 'Úlceras'], ['troficas', 'Alterações tróficas'],
         ] as const).map(([key, label]) => (
-          <OptionButton key={key} label={label} active={mmii.skin[key]} onClick={() => apply((prev) => toggleSkin(prev, key))} />
+          <OptionButton key={key} label={label} tone="altered" active={mmii.skin[key]} onClick={() => apply((prev) => toggleSkin(prev, key))} />
         ))}
-        <OptionButton label="Descrever" active={mmii.describe} onClick={() => apply(toggleDescribeMmii)} />
+        <OptionButton label="Descrever" tone="warning" title="Insere um trecho DESCREVA para completar no texto" active={mmii.describe} onClick={() => apply(toggleDescribeMmii)} />
       </OptionGroup>
     </section>
   );

@@ -76,6 +76,37 @@ describe('interação da aplicação', () => {
     expect(stored.some((value) => /EXAME|HIPOCORADO|PACIENTE/.test(value))).toBe(false);
   });
 
+  test('UX — achados normais usam o tom normal e o padrão respiratório mostra seleção', () => {
+    render(<App />);
+    click('Exame normal');
+    const rhythm = button('Regular', document.querySelectorAll('.card')[1]);
+    expect(rhythm.classList.contains('tone-normal')).toBe(true);
+    for (const label of ['Normofonéticas', '2 tempos', 'Acianótico', 'Afebril', 'Plano', 'Timpânico', 'Palpáveis', 'Eupneico']) {
+      const element = button(label);
+      expect(element.getAttribute('aria-pressed'), label).toBe('true');
+      expect(element.classList.contains('tone-normal'), label).toBe(true);
+    }
+    expect(document.querySelectorAll('.opt.is-active.tone-altered')).toHaveLength(0);
+  });
+
+  test('UX — novo clique em opção ativa com desmarcação a desmarca', () => {
+    render(<App />);
+    click('Ar ambiente');
+    expect(button('Ar ambiente').getAttribute('aria-pressed')).toBe('true');
+    click('Ar ambiente');
+    expect(button('Ar ambiente').getAttribute('aria-pressed')).toBe('false');
+  });
+
+  test('UX — Esc cancela o diálogo de limpeza sem apagar', () => {
+    render(<App />);
+    click('Exame normal');
+    click('Limpar', document.querySelector('.header') as ParentNode);
+    expect(document.querySelector('.dialog')).not.toBeNull();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(document.querySelector('.dialog')).toBeNull();
+    expect(editorText()).toContain('ABDOME');
+  });
+
   test('T33 — Limpar reinicia o exame com confirmação', () => {
     render(<App />);
     click('Exame normal');

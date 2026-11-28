@@ -1,4 +1,4 @@
-import { OptionButton, OptionGroup, ParamMenu, MultiParamMenu, Row } from './fields';
+import { OptionButton, OptionGroup, ParamMenu, MultiParamMenu } from './fields';
 import { ADVENT_LOCATIONS, MV_LOCATIONS, Single, toggle, type ColumnProps } from './shared';
 import { applyNormalAcv, applyNormalAr, clearAcv, clearAr, clearAdventitious, selectAdventitious, selectNoAdventitious } from '../clinical/selection';
 import type { AdventLocation, AdventIntensity, MvLocation } from '../clinical/serialize';
@@ -14,8 +14,9 @@ const SOUND_LABELS = {
 } as const;
 
 const SHORT_LOCATION: Record<string, string> = {
-  bilateralmente: 'BIL', direita: 'DIR', esquerda: 'ESQ', bases: 'BASES',
+  bilateralmente: 'bilat.', direita: 'à dir.', esquerda: 'à esq.', bases: 'bases',
 };
+const SHORT_INTENSITY: Record<string, string> = { discretos: 'disc.', moderados: 'mod.', intensos: 'int.' };
 const shortLocation = (value?: AdventLocation | MvLocation | null) => SHORT_LOCATION[value ?? ''] ?? '';
 
 export function CardioRespColumn({ state, setState }: ColumnProps) {
@@ -26,11 +27,12 @@ export function CardioRespColumn({ state, setState }: ColumnProps) {
 
   return (
     <section className="card" aria-label="ACV e ausculta pulmonar">
-      <div className="section-heading"><h2>Aparelho cardiovascular</h2><OptionButton className="section-default" label="Padrão — sem alterações" active={acvIsNormal} tone="normal" onClick={() => apply(applyNormalAcv)} onClear={() => apply(clearAcv)} /></div>
+      <div className="section-heading"><h2>Aparelho cardiovascular</h2><OptionButton className="section-default" label="Sem alterações" title="Preenche esta seção com achados normais (clique de novo para limpar a seção)" active={acvIsNormal} tone="normal" onClick={() => apply(applyNormalAcv)} onClear={() => apply(clearAcv)} /></div>
       <OptionGroup label="Ritmo cardíaco">
         <Single
           value={acv.rhythm}
           options={[{ value: 'regular' as const, label: 'Regular' }, { value: 'irregular' as const, label: 'Irregular' }]}
+          normal={['regular']}
           onSelect={(value) => apply((prev) => ({ ...prev, acv: { ...prev.acv, rhythm: toggle(prev.acv.rhythm, value) } }))}
         />
       </OptionGroup>
@@ -42,6 +44,7 @@ export function CardioRespColumn({ state, setState }: ColumnProps) {
             { value: 'hipofoneticas' as const, label: 'Hipofonéticas' },
             { value: 'hiperfoneticas' as const, label: 'Hiperfonéticas' },
           ]}
+          normal={['normofoneticas']}
           onSelect={(value) => apply((prev) => ({ ...prev, acv: { ...prev.acv, sounds: toggle(prev.acv.sounds, value) } }))}
         />
       </OptionGroup>
@@ -49,6 +52,7 @@ export function CardioRespColumn({ state, setState }: ColumnProps) {
         <Single
           value={acv.beats === null ? null : String(acv.beats)}
           options={[2, 3, 4].map((n) => ({ value: String(n), label: `${n} tempos` }))}
+          normal={['2']}
           onSelect={(value) => apply((prev) => ({ ...prev, acv: { ...prev.acv, beats: prev.acv.beats === Number(value) ? null : Number(value) as 2 | 3 | 4 } }))}
         />
       </OptionGroup>
@@ -56,11 +60,12 @@ export function CardioRespColumn({ state, setState }: ColumnProps) {
         <Single
           value={acv.murmurs}
           options={[{ value: 'sem' as const, label: 'Sem sopros' }, { value: 'com' as const, label: 'Com sopros' }]}
+          normal={['sem']}
           onSelect={(value) => apply((prev) => ({ ...prev, acv: { ...prev.acv, murmurs: toggle(prev.acv.murmurs, value) } }))}
         />
       </OptionGroup>
 
-      <div className="section-heading"><h2>Aparelho respiratório</h2><OptionButton className="section-default" label="Padrão — sem alterações" active={arIsNormal} tone="normal" onClick={() => apply(applyNormalAr)} onClear={() => apply(clearAr)} /></div>
+      <div className="section-heading"><h2>Aparelho respiratório</h2><OptionButton className="section-default" label="Sem alterações" title="Preenche esta seção com achados normais (clique de novo para limpar a seção)" active={arIsNormal} tone="normal" onClick={() => apply(applyNormalAr)} onClear={() => apply(clearAr)} /></div>
       <OptionGroup label="Murmúrio vesicular">
         <OptionButton
           label="Presente" active={ar.mv.value === 'presente'} tone="normal"
@@ -71,6 +76,7 @@ export function CardioRespColumn({ state, setState }: ColumnProps) {
           <ParamMenu
             key={value}
             label={value === 'diminuido' ? 'Diminuído' : 'Abolido'}
+            tone="altered"
             active={ar.mv.value === value}
             summary={ar.mv.value === value && ar.mv.location ? shortLocation(ar.mv.location) : undefined}
             options={MV_LOCATIONS}
@@ -87,8 +93,9 @@ export function CardioRespColumn({ state, setState }: ColumnProps) {
             <MultiParamMenu
               key={key}
               label={SOUND_LABELS[key]}
+              tone="altered"
               active={sound !== null}
-              summary={sound ? `${sound.intensity.slice(0, 3).toUpperCase()} · ${shortLocation(sound.location)}` : undefined}
+              summary={sound ? `${SHORT_INTENSITY[sound.intensity] ?? sound.intensity} · ${shortLocation(sound.location)}` : undefined}
               groups={[
                 { title: 'Intensidade', options: INTENSITY_OPTIONS, value: sound ? [sound.intensity] : [], required: true },
                 { title: 'Localização', options: ADVENT_LOCATIONS, value: sound ? [sound.location] : [], required: true },
@@ -101,9 +108,6 @@ export function CardioRespColumn({ state, setState }: ColumnProps) {
           );
         })}
       </OptionGroup>
-      <Row label="Obs.">
-        <span className="hint">Tosse e secreção ficam em Queixas. Sem expansibilidade.</span>
-      </Row>
     </section>
   );
 }
